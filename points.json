@@ -1,1 +1,20 @@
-{"schemaVersion":1,"entries":[]}
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "summit-b-short-oneway-trip-001",
+      "title": "B小单向烟＋绊线配合",
+      "map": "Summit",
+      "site": "B",
+      "side": "防守",
+      "round": "待确认",
+      "skill": "组合布防",
+      "status": "待验证",
+      "position": "待补充具体站位、烟位和绊线位置。",
+      "effect": "B小单向烟与绊线配合。",
+      "notes": "用户口述记录；防守分类暂定，经济局和实测效果未确认。",
+      "images": [],
+      "updatedAt": "2026-12-11T10:11:00Z"
+    }
+  ]
+}
