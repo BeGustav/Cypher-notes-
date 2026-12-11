@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Cypher Notes</title>
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cypher Notes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f0f10;
+      --panel: #17181a;
+      --panel-2: #1d1f22;
+      --line: #2b2d31;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --soft: #71717a;
+      --accent: #ffffff;
+      --ok: #d4d4d8;
+      --danger: #d4d4d4;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+    body { min-height: 100vh; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button, input, select, textarea {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+    button.ghost { background: transparent; }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: calc(16px + var(--safe-top)) 16px calc(90px + var(--safe-bottom));
+    }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .eyebrow { color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 4px 0 4px; font-size: 28px; line-height: 1.1; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .status-pill {
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(255,255,255,0.02);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .hero { padding: 16px; margin-bottom: 14px; }
+    .install-box { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .install-copy { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .install-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row-title { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 18px 0 10px; }
+    .row-title h2 { font-size: 15px; margin: 0; }
+    .row-title span { color: var(--muted); font-size: 12px; }
+    .map-scroller, .chip-scroller, .site-scroller { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .map-scroller::-webkit-scrollbar, .chip-scroller::-webkit-scrollbar, .site-scroller::-webkit-scrollbar { display: none; }
+    .chip, .map-chip {
+      flex: 0 0 auto;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: var(--panel);
+      font-size: 14px;
+      min-height: 42px;
+    }
+    .chip.active, .map-chip.active { color: #111; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+    .panel { padding: 14px; margin-top: 12px; }
+    .filters-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .searchbox {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    }
+    .searchbox input { flex: 1; border: none; outline: none; background: transparent; padding: 0; }
+    .searchbox .icon { color: var(--soft); }
+    .stats { display:flex; gap: 10px; margin-top: 12px; }
+    .stat {
+      flex: 1; padding: 12px; border-radius: 16px; background: var(--panel-2); border:1px solid var(--line);
+    }
+    .stat .label { color: var(--muted); font-size: 12px; }
+    .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .list { display: grid; gap: 12px; margin-top: 14px; }
+    .entry { overflow: hidden; }
+    .entry-media { background:#0b0b0c; border-bottom:1px solid var(--line); }
+    .entry-media img { display: block; width: 100%; max-height: 260px; object-fit: contain; cursor: zoom-in; }
+    .entry-body { padding: 14px; }
+    .entry-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+    .entry-title { margin:0; font-size: 17px; line-height:1.35; }
+    .entry-updated { color: var(--soft); font-size: 11px; }
+    .tags { display:flex; gap: 6px; flex-wrap:wrap; margin: 10px 0 12px; }
+    .tag { font-size: 11px; color: var(--text); padding: 5px 8px; border-radius: 999px; background: #232529; border:1px solid var(--line); }
+    .section-label { color: var(--muted); font-size: 12px; margin-top: 12px; }
+    .section-copy { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.55; font-size: 14px; }
+    .entry-actions { display:flex; gap: 8px; flex-wrap:wrap; margin-top: 14px; }
+    .entry-actions button { padding: 10px 12px; }
+    .empty { padding: 24px 18px; text-align:center; color: var(--muted); }
+    .empty strong { display:block; color: var(--text); font-size: 18px; margin-bottom: 8px; }
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(18px + var(--safe-bottom));
+      width: 60px; height: 60px; border-radius: 50%;
+      border: none; background: var(--accent); color: #111; font-size: 32px; line-height: 0;
+      box-shadow: var(--shadow); z-index: 10;
+    }
+    dialog {
+      width: min(96vw, 520px); max-height: 88vh; overflow: auto; padding: 0;
+      background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 24px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.55); }
+    .sheet { padding: 16px; }
+    .sheet-head { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom: 14px; }
+    .sheet-head h3 { margin: 0; font-size: 18px; }
+    .form-grid { display:grid; gap: 12px; }
+    label { display:grid; gap: 6px; color: var(--muted); font-size: 13px; }
+    input, select, textarea { width: 100%; padding: 12px 14px; outline: none; }
+    textarea { min-height: 84px; resize: vertical; }
+    .preview { display:flex; gap: 8px; flex-wrap: wrap; }
+    .preview-item { position: relative; }
+    .preview-item img { width: 92px; height: 92px; object-fit: cover; border-radius: 12px; border:1px solid var(--line); }
+    .preview-item button {
+      position:absolute; right:4px; top:4px; width:26px; height:26px; border-radius:50%;
+      border: none; background: rgba(0,0,0,.65); color:#fff;
+    }
+    .sheet-actions { display:flex; gap: 10px; margin-top: 16px; }
+    .sheet-actions button { flex: 1; padding: 14px; }
+    .toolbar { display:flex; gap:8px; flex-wrap: wrap; }
+    .toolbar button { padding: 10px 12px; }
+    .footer-note {
+      color: var(--soft); font-size: 12px; line-height: 1.5; margin-top: 14px; padding: 0 2px;
+    }
+    .zoomimg { width: 100%; height: auto; display:block; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="topbar">
+      <div>
+        <div class="eyebrow">cypher personal archive</div>
+        <h1>Cypher Notes</h1>
+        <p class="sub">赛弗 · 个人点位库</p>
+      </div>
+      <div class="status-pill" id="syncStatus">正在连接</div>
+    </section>
+
+    <section class="card hero">
+      <div class="install-box">
+        <div>
+          <strong>资料库</strong>
+          <div class="install-copy" id="installCopy">iPhone 可在 Safari 中选择“添加到主屏幕”。云端点位在打开应用时自动刷新。</div>
+        </div>
+      </div>
+      <div class="install-actions" style="margin-top:12px;">
+        <button class="primary" id="refreshBtn">刷新点位</button><button id="showInstallGuide">安装说明</button>
+        <button id="exportBtn">导出备份</button>
+        <button id="importBtn">导入数据</button>
+        <input hidden type="file" id="importFile" accept=".json,application/json" />
+      </div>
+    </section>
+
+    <div class="row-title">
+      <h2>地图</h2>
+      <span id="mapCountText">0 条记录</span>
+    </div>
+    <section class="map-scroller" id="mapTabs"></section>
+
+    <div class="row-title">
+      <h2>区域</h2>
+      <span id="siteSummary">按包点快速切换</span>
+    </div>
+    <section class="site-scroller" id="siteTabs"></section>
+
+    <section class="panel card">
+      <div class="searchbox">
+        <span class="icon">⌕</span>
+        <input id="searchInput" placeholder="搜索点位名称 / 站位 / 备注" />
+      </div>
+      <div class="filters-grid" id="filterGroups"></div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">当前地图</div>
+          <div class="value" id="mapStat">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">筛选结果</div>
+          <div class="value" id="resultStat">0</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="row-title">
+      <h2>点位列表</h2>
+      <span id="lastUpdatedText">尚未添加</span>
+    </div>
+    <section class="list" id="entryList"></section>
+
+    <p class="footer-note">
+      云端点位来自 GitHub 仓库。手机新增的草稿仅保存在本设备，导出后可交给 ChatGPT 合并。请勿上传个人敏感信息。
+    </p>
+  </main>
+
+  <button class="fab" id="addBtn" aria-label="新增点位">＋</button>
+
+  <dialog id="editorDialog">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3 id="editorTitle">新增点位</h3>
+        <button class="ghost" id="closeEditor">关闭</button>
+      </div>
+      <form id="entryForm">
+        <div class="form-grid">
+          <label>点位名称
+            <input id="titleInput" required placeholder="例如 A主路单向烟" />
+          </label>
+          <label>地图
+            <select id="mapInput"></select>
+          </label>
+          <label>区域
+            <select id="siteInput"></select>
+          </label>
+          <label>阵营
+            <select id="sideInput"></select>
+          </label>
+          <label>经济局
+            <select id="roundInput"></select>
+          </label>
+          <label>技能类型
+            <select id="skillInput"></select>
+          </label>
+          <label>验证状态
+            <select id="statusInput"></select>
+          </label>
+          <label>站位与瞄准
+            <textarea id="positionInput" placeholder="站哪里、准星对哪里、什么时候给"></textarea>
+          </label>
+          <label>效果与用途
+            <textarea id="effectInput" placeholder="封什么信息、拖什么节奏、配合什么打法"></textarea>
+          </label>
+          <label>备注
+            <textarea id="notesInput" placeholder="版本、来源、适用条件、还要验证什么"></textarea>
+          </label>
+          <label>点位截图（可多张）
+            <input type="file" id="imageInput" accept="image/*" multiple />
+          </label>
+          <div class="preview" id="imagePreview"></div>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="deleteBtn">删除</button>
+          <button type="submit" class="primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3>安装说明</h3>
+        <button class="ghost" id="closeHelp">关闭</button>
+      </div>
+      <div class="muted" style="line-height:1.65; font-size:14px;">
+        <p><strong>iPhone：</strong>建议用 Safari 打开部署后的网址，然后点击“分享” → “添加到主屏幕”。</p>
+        <p><strong>同步：</strong>已发布的云端点位在打开应用或点击刷新时获取。手机新增仅为本地草稿，尚无直接写入云端功能。</p>
+        <p><strong>隐私：</strong>GitHub Pages 通常为公开网站，不应包含私人资料。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="zoomDialog">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3>点位截图</h3>
+        <button class="ghost" id="closeZoom">关闭</button>
+      </div>
+      <img class="zoomimg" id="zoomImage" alt="点位截图" />
+    </div>
+  </dialog>
+
+  <script>
+    const MAPS = ['Ascent','Bind','Haven','Split','Icebox','Breeze','Fracture','Pearl','Lotus','Sunset','Abyss','Corrode'];
+    const SIDES = ['防守','进攻','通用'];
+    const ROUNDS = ['手枪局','ECO局','强起局','长枪局','通用'];
+    const SKILLS = ['绊线','普通烟','单向烟','摄像头','组合布防','其他'];
+    const STATUSES = ['待验证','已实测','待复测'];
+    const STORAGE_KEY = 'cypher-notes-pages-v1';
+    const CLOUD_KEY = STORAGE_KEY + '-cloud';
+    let cloud = [], refreshing = false;
+    const allEntries = () => [...cloud, ...state.entries.filter(e => !cloud.some(c => c.id === e.id))];
+    const validImage = s => typeof s === 'string' && (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s) || /^images\/[a-zA-Z0-9_/-]+\.(png|jpg|jpeg|webp|gif)$/i.test(s));
+    function cleanEntries(raw) {
+      if (!Array.isArray(raw)) throw Error('数据格式不正确');
+      const seen = new Set();
+      return raw.map(e => {
+        if (!e || typeof e.id !== 'string' || !/^[a-zA-Z0-9_-]{1,120}$/.test(e.id) || seen.has(e.id) || typeof e.title !== 'string' || !e.title.trim() || !MAPS.includes(e.map) || !entrySiteOptions(e.map).includes(e.site) || !SIDES.includes(e.side) || !ROUNDS.includes(e.round) || !SKILLS.includes(e.skill) || !STATUSES.includes(e.status) || !Array.isArray(e.images) || e.images.some(i => !validImage(i))) throw Error('包含无效或重复的点位');
+        seen.add(e.id);
+        return {id:e.id, title:e.title, map:e.map, site:e.site, side:e.side, round:e.round, skill:e.skill, status:e.status, images:e.images, position:String(e.position||''), effect:String(e.effect||''), notes:String(e.notes||''), updatedAt:String(e.updatedAt||'')};
+      });
+    }
+    async function refreshCloud() {
+      if(refreshing) return; refreshing=true; $('refreshBtn').disabled=true;
+      try {
+        const res=await fetch('./points.json',{cache:'no-store', signal:AbortSignal.timeout(8000)});
+        if(!res.ok) throw Error('HTTP '+res.status);
+        const raw=await res.json(); cloud=cleanEntries(raw.entries);
+        try {localStorage.setItem(CLOUD_KEY,JSON.stringify(cloud));}catch{}
+        $('syncStatus').textContent=res.headers.get('X-Cypher-Offline')==='1'?'离线缓存':'已同步';
+        render();
+      } catch { $('syncStatus').textContent='离线 / 未连接'; } finally {refreshing=false; $('refreshBtn').disabled=false;}
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const siteOptions = (map) => ['全部','A','B', ...(map === 'Haven' || map === 'Lotus' ? ['C'] : []), '中路', '其他'];
+    const entrySiteOptions = (map) => siteOptions(map).filter(x => x !== '全部');
+    const makeId = () => (crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    const formatDate = (iso) => {
+      if (!iso) return '未记录';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '未记录';
+      return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+    };
+
+    let state = {
+      entries: [],
+      currentMap: 'Ascent',
+      filters: { site: '全部', side: '全部', round: '全部', skill: '全部' },
+      editingId: null,
+      draftImages: []
+    };
+
+    function load() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (raw && Array.isArray(raw.entries)) {
+          state.entries = cleanEntries(raw.entries);
+          state.currentMap = MAPS.includes(raw.currentMap) ? raw.currentMap : 'Ascent';
+          return;
+        }
+      } catch {}
+      state.entries = [];
+    }
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ entries: state.entries, currentMap: state.currentMap })); return true; } catch { alert('本地存储已满或不可用，请导出备份。'); return false; }
+    }
+
+    function renderOptions(select, values, selectedValue) {
+      select.innerHTML = '';
+      values.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        if (v === selectedValue) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function filterEntries() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      return allEntries().filter(e => {
+        if (e.map !== state.currentMap) return false;
+        if (state.filters.site !== '全部' && e.site !== state.filters.site) return false;
+        if (state.filters.side !== '全部' && !(e.side === state.filters.side || e.side === '通用')) return false;
+        if (state.filters.round !== '全部' && !(e.round === state.filters.round || e.round === '通用')) return false;
+        if (state.filters.skill !== '全部' && e.skill !== state.filters.skill) return false;
+        if (!q) return true;
+        return [e.title, e.position, e.effect, e.notes, e.skill].join(' ').toLowerCase().includes(q);
+      }).sort((a,b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    }
+
+    function renderMapTabs() {
+      const list = $('mapTabs');
+      list.innerHTML = '';
+      MAPS.forEach(map => {
+        const btn = document.createElement('button');
+        btn.className = 'map-chip' + (map === state.currentMap ? ' active' : '');
+        btn.textContent = map;
+        btn.onclick = () => {
+          state.currentMap = map;
+          state.filters.site = '全部';
+          save();
+          render();
+        };
+        list.appendChild(btn);
+      });
+      const count = allEntries().filter(e => e.map === state.currentMap).length;
+      $('mapCountText').textContent = `${count} 条记录`;
+      $('mapStat').textContent = String(count);
+    }
+
+    function renderSiteTabs() {
+      const list = $('siteTabs');
+      list.innerHTML = '';
+      siteOptions(state.currentMap).forEach(site => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (state.filters.site === site ? ' active' : '');
+        btn.textContent = site;
+        btn.onclick = () => { state.filters.site = site; render(); };
+        list.appendChild(btn);
+      });
+      $('siteSummary').textContent = `${siteOptions(state.currentMap).filter(x => x !== '全部').join(' / ')}`;
+    }
+
+    function createFilterGroup(label, key, values) {
+      const wrap = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'row-title';
+      title.style.margin = '2px 0 8px';
+      title.innerHTML = `<h2 style="font-size:13px;">${label}</h2><span>筛选</span>`;
+      const scroller = document.createElement('div');
+      scroller.className = 'chip-scroller';
+      ['全部', ...values].forEach(v => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (state.filters[key] === v ? ' active' : '');
+        btn.textContent = v;
+        btn.onclick = () => { state.filters[key] = v; render(); };
+        scroller.appendChild(btn);
+      });
+      wrap.append(title, scroller);
+      return wrap;
+    }
+
+    function renderFilters() {
+      const root = $('filterGroups');
+      root.innerHTML = '';
+      root.append(
+        createFilterGroup('阵营', 'side', SIDES),
+        createFilterGroup('经济局', 'round', ROUNDS),
+        createFilterGroup('技能', 'skill', SKILLS),
+      );
+    }
+
+    function renderEntries() {
+      const entries = filterEntries();
+      const root = $('entryList');
+      root.innerHTML = '';
+      $('resultStat').textContent = String(entries.length);
+      if (entries.length) {
+        $('lastUpdatedText').textContent = `最近更新 ${formatDate(entries[0].updatedAt)}`;
+      } else {
+        $('lastUpdatedText').textContent = '暂无结果';
+      }
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'card empty';
+        empty.innerHTML = `<strong>还没有符合条件的点位</strong><div>上传截图至 ChatGPT 更新云端，或点击右下角 ＋ 保存本地草稿。</div>`;
+        root.appendChild(empty);
+        return;
+      }
+
+      entries.forEach(entry => {
+        const card = document.createElement('article');
+        card.className = 'card entry';
+        let media = '';
+        if (entry.images?.length) {
+          media = `<div class="entry-media">${entry.images.filter(validImage).map(src => `<img loading="lazy" src="${escapeHtml(src)}" alt="${escapeHtml(entry.title)}" data-zoom="${escapeHtml(src)}" />`).join('')}</div>`;
+        }
+        card.innerHTML = `${media}
+          <div class="entry-body">
+            <div class="entry-top">
+              <h3 class="entry-title">${escapeHtml(entry.title)}</h3>
+              <div class="entry-updated">${formatDate(entry.updatedAt)}</div>
+            </div>
+            <div class="tags">
+              <span class="tag">${escapeHtml(entry.site)}</span>
+              <span class="tag">${escapeHtml(entry.side)}</span>
+              <span class="tag">${escapeHtml(entry.round)}</span>
+              <span class="tag">${escapeHtml(entry.skill)}</span>
+              <span class="tag">${escapeHtml(entry.status)}</span>
+            </div>
+            ${entry.position ? `<div class="section-label">站位与瞄准</div><p class="section-copy">${escapeHtml(entry.position)}</p>` : ''}
+            ${entry.effect ? `<div class="section-label">效果与用途</div><p class="section-copy">${escapeHtml(entry.effect)}</p>` : ''}
+            ${entry.notes ? `<div class="section-label">备注</div><p class="section-copy">${escapeHtml(entry.notes)}</p>` : ''}
+            <div class="entry-actions">
+              ${cloud.some(c=>c.id===entry.id) ? '<span class="tag">云端点位</span>' : `<button data-edit="${entry.id}">编辑草稿</button><span class="tag">本地草稿</span>`}
+              <button data-copy="${entry.id}">复制模板</button>
+            </div>
+          </div>`;
+        root.appendChild(card);
+      });
+
+      root.querySelectorAll('[data-edit]').forEach(btn => btn.onclick = () => openEditor(btn.dataset.edit));
+      root.querySelectorAll('[data-copy]').forEach(btn => copyPromptTemplate(btn.dataset.copy));
+      root.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => openZoom(img.dataset.zoom));
+    }
+
+    function escapeHtml(text='') {
+      return String(text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function syncMapInputSites(selectedMap, selectedSite) {
+      renderOptions($('siteInput'), entrySiteOptions(selectedMap), selectedSite);
+    }
+
+    function showPreview() {
+      const root = $('imagePreview');
+      root.innerHTML = '';
+      state.draftImages.forEach((src, i) => {
+        if (!validImage(src)) return;
+        const item = document.createElement('div');
+        item.className = 'preview-item';
+        item.innerHTML = `<img src="${escapeHtml(src)}" alt="预览图" /><button type="button" data-i="${i}">×</button>`;
+        root.appendChild(item);
+      });
+      root.querySelectorAll('button[data-i]').forEach(btn => btn.onclick = () => {
+        state.draftImages.splice(Number(btn.dataset.i), 1);
+        showPreview();
+      });
+    }
+
+    function openEditor(id = null, duplicate = false) {
+      state.editingId = id;
+      const entry = id ? state.entries.find(e => e.id === id) : null;
+      $('entryForm').reset();
+      renderOptions($('mapInput'), MAPS, entry?.map || state.currentMap);
+      syncMapInputSites(entry?.map || state.currentMap, entry?.site || (entrySiteOptions(state.currentMap).includes(state.filters.site)?state.filters.site:entrySiteOptions(state.currentMap)[0]));
+      renderOptions($('sideInput'), SIDES, entry?.side || (SIDES.includes(state.filters.side)?state.filters.side:'防守'));
+      renderOptions($('roundInput'), ROUNDS, entry?.round || (ROUNDS.includes(state.filters.round)?state.filters.round:'长枪局'));
+      renderOptions($('skillInput'), SKILLS, entry?.skill || (SKILLS.includes(state.filters.skill)?state.filters.skill:'绊线'));
+      renderOptions($('statusInput'), STATUSES, entry?.status || '待验证');
+      $('titleInput').value = duplicate && entry ? `${entry.title}（副本）` : (entry?.title || '');
+      $('positionInput').value = entry?.position || '';
+      $('effectInput').value = entry?.effect || '';
+      $('notesInput').value = entry?.notes || '';
+      state.draftImages = [...(entry?.images || [])];
+      $('editorTitle').textContent = entry ? (duplicate ? '复制点位' : '编辑点位') : '新增点位';
+      $('deleteBtn').style.display = entry && !duplicate ? 'block' : 'none';
+      if (duplicate) state.editingId = null;
+      showPreview();
+      $('editorDialog').showModal();
+    }
+
+    async function appendImages(fileList) {
+      for (const file of [...fileList]) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const maxSide = 1600;
+          const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          state.draftImages.push(canvas.toDataURL('image/jpeg', 0.82));
+          bitmap.close();
+        } catch (err) {
+          alert(`图片读取失败：${file.name}`);
+        }
+      }
+      showPreview();
+    }
+
+    function saveEntry(e) {
+      e.preventDefault();
+      const map = $('mapInput').value;
+      const site = $('siteInput').value;
+      const next = {
+        id: state.editingId || makeId(),
+        title: $('titleInput').value.trim(),
+        map,
+        site,
+        side: $('sideInput').value,
+        round: $('roundInput').value,
+        skill: $('skillInput').value,
+        status: $('statusInput').value,
+        position: $('positionInput').value.trim(),
+        effect: $('effectInput').value.trim(),
+        notes: $('notesInput').value.trim(),
+        images: [...state.draftImages],
+        updatedAt: new Date().toISOString(),
+      };
+      if (!next.title) return;
+      if (state.editingId) {
+        state.entries = state.entries.map(x => x.id === state.editingId ? next : x);
+      } else {
+        state.entries.unshift(next);
+      }
+      state.currentMap = next.map;
+      state.filters = {site:"全部",side:"全部",round:"全部",skill:"全部"};
+      if(!save()) return;
+      $('editorDialog').close();
+      render();
+    }
+
+    function removeEntry() {
+      if (!state.editingId) return;
+      const ok = confirm('确认删除这个点位吗？');
+      if (!ok) return;
+      state.entries = state.entries.filter(x => x.id !== state.editingId);
+      save();
+      $('editorDialog').close();
+      render();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(), entries: state.entries }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cypher-notes-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    async function importData(file) {
+      try {
+        const raw = JSON.parse(await file.text());
+        const entries = Array.isArray(raw) ? raw : raw.entries;
+        if (!Array.isArray(entries)) throw new Error('文件格式不正确');
+        const valid = cleanEntries(entries);
+        const map = new Map(state.entries.map(x => [x.id, x]));
+        valid.forEach(x => {if(!cloud.some(c=>c.id===x.id)) map.set(x.id,x)});
+        state.entries = [...map.values()];
+        save();
+        render();
+        alert(`已导入 / 合并 ${valid.length} 条记录`);
+      } catch (err) {
+        alert(`导入失败：${err.message}`);
+      }
+    }
+
+    async function copyPromptTemplate(id) {
+      const entry = allEntries().find(e => e.id === id);
+      if (!entry) return;
+      const text = `请帮我把这个赛弗点位更新到我的点位库：\n地图：${entry.map}\n区域：${entry.site}\n阵营：${entry.side}\n经济局：${entry.round}\n技能类型：${entry.skill}\n点位名称：${entry.title}\n站位与瞄准：${entry.position || '待补充'}\n效果与用途：${entry.effect || '待补充'}\n备注：${entry.notes || '无'}\n验证状态：${entry.status}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('已复制成可直接发给 ChatGPT 的模板');
+      } catch {
+        alert(text);
+      }
+    }
+
+    function openZoom(src) {
+      $('zoomImage').src = src;
+      $('zoomDialog').showModal();
+    }
+
+    function registerSW() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    function render() {
+      renderMapTabs();
+      renderSiteTabs();
+      renderFilters();
+      renderEntries();
+    }
+
+    function bind() {
+      $('addBtn').onclick = () => openEditor();
+      $('refreshBtn').onclick=refreshCloud;
+      $('searchInput').oninput = renderEntries;
+      $('showInstallGuide').onclick = () => $('helpDialog').showModal();
+      $('closeHelp').onclick = () => $('helpDialog').close();
+      $('closeEditor').onclick = () => $('editorDialog').close();
+      $('closeZoom').onclick = () => $('zoomDialog').close();
+      $('entryForm').onsubmit = saveEntry;
+      $('deleteBtn').onclick = removeEntry;
+      $('exportBtn').onclick = exportData;
+      $('importBtn').onclick = () => $('importFile').click();
+      $('importFile').onchange = async (e) => {
+        if (e.target.files?.[0]) await importData(e.target.files[0]);
+        e.target.value = '';
+      };
+      $('mapInput').onchange = () => syncMapInputSites($('mapInput').value, entrySiteOptions($('mapInput').value)[0]);
+      $('imageInput').onchange = async (e) => {
+        if (e.target.files?.length) await appendImages(e.target.files);
+        e.target.value = '';
+      };
+    }
+
+    load();
+    try { cloud=cleanEntries(JSON.parse(localStorage.getItem(CLOUD_KEY)||'[]')); } catch {}
+    bind();
+    render();
+    registerSW();
+    refreshCloud();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCloud()});
+    window.addEventListener('online',refreshCloud);
+    setInterval(()=>{if(!document.hidden)refreshCloud()},60000);
+  </script>
+</body>
+</html>
