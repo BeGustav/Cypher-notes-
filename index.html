@@ -306,7 +306,7 @@
   </dialog>
 
   <script>
-    const MAPS = ['Ascent','Bind','Haven','Split','Icebox','Breeze','Fracture','Pearl','Lotus','Sunset','Abyss','Corrode'];
+    const MAPS = ['Ascent','Bind','Haven','Split','Icebox','Breeze','Fracture','Pearl','Lotus','Sunset','Abyss','Corrode','Summit'];
     const SIDES = ['防守','进攻','通用'];
     const ROUNDS = ['手枪局','ECO局','强起局','长枪局','通用'];
     const SKILLS = ['绊线','普通烟','单向烟','摄像头','组合布防','其他'];
@@ -402,7 +402,7 @@
       MAPS.forEach(map => {
         const btn = document.createElement('button');
         btn.className = 'map-chip' + (map === state.currentMap ? ' active' : '');
-        btn.textContent = map;
+        btn.textContent = map === 'Summit' ? '天枢云阙' : map;
         btn.onclick = () => {
           state.currentMap = map;
           state.filters.site = '全部';
